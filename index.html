@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Фонетична клавиатура – обновена</title>
+  <style>
+    :root { --gap:.6rem; --radius:.8rem; --border:#e4e4e7; }
+    * { box-sizing:border-box; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin:0; background:#fafafa; color:#111; }
+    header { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--border); padding:.9rem 1rem; z-index:10; }
+    header h1 { margin:0; font-size:1.15rem; }
+    header .sub { color:#555; font-size:.9rem; }
+    main { padding:1rem; max-width:1000px; margin:0 auto; display:grid; gap:1rem; }
+    .toolbar { display:flex; gap:var(--gap); flex-wrap:wrap; align-items:center; }
+    .toolbar input { padding:.55rem .8rem; border:1px solid var(--border); border-radius:var(--radius); font-size:1rem; flex:1; min-width:220px; }
+    .btn { padding:.55rem .9rem; border:1px solid var(--border); background:#fff; border-radius:var(--radius); cursor:pointer; }
+    .btn:hover { background:#f2f2f2; }
+    textarea { width:100%; min-height:240px; font-size:1.15rem; padding:1rem; border:1px solid var(--border); border-radius:var(--radius); background:#fff; }
+    .section { border:1px solid var(--border); background:#fff; border-radius:var(--radius); }
+    .section h2 { font-size:1rem; margin:.8rem 1rem .2rem; color:#333; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap:.5rem; padding:.8rem; }
+    .key { padding:.6rem .2rem; text-align:center; font-size:1.1rem; border:1px solid #ddd; border-radius:.6rem; background:#fff; cursor:pointer; user-select:none; }
+    .key:hover { background:#f6f6f6; }
+    .muted { color:#666; font-size:.92rem; }
+    .row { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:#f7f7f7; padding:.1rem .35rem; border-radius:.25rem; border:1px solid #e5e5e5; }
+    footer { padding:1rem; text-align:center; color:#666; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Фонетична клавиатура</h1>
+    <div class="sub">Клик върху символ → вмъква в полето или в текущо фокусирания елемент (input/textarea/contenteditable).</div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="Търси символ по име/код (напр. schwa, U+0259, ə)">
+      <button class="btn" id="copyBtn">Копирай</button>
+      <button class="btn" id="clearBtn">Изчисти</button>
+    </div>
+
+    <textarea id="out" placeholder="Вашият текст тук..."></textarea>
+
+    <section class="section">
+      <h2>Символи</h2>
+      <div class="grid" id="keys"></div>
+    </section>
+
+    <section class="section">
+      <h2>Съвети</h2>
+      <ul class="muted">
+        <li>За ударение с гравис (напр. а̀, о̀, у̀) – буква + <span class="kbd">◌̀</span> (Combining Grave). В клавиатурата има и готови бутони.</li>
+        <li>За <span class="kbd">o̤</span> – <span class="kbd">o</span> + <span class="kbd">◌̤</span> (Combining Diaeresis Below) – бутонът вече е готов.</li>
+        <li>Новите варианти (напр. <span class="kbd">о̇</span>, <span class="kbd">у̭</span>, <span class="kbd">р̥</span>, <span class="kbd">л̥</span>) са предварително съставени.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="muted">Локален, офлайн инструмент. Може да се хоства в GitHub Pages или всяка статична платформа.</footer>
+
+  <script>
+    // ПЪЛЕН списък: оригиналните + новите символи
+    const symbols = [
+      // Специални/фонетични
+      "ʌ","ə","ọ","o̤","’","–","[","]","⏝","||","|","⋕",
+      // Кирилица (основни, както в първата версия)
+      "а","б","в","г","д","е","ж","з","и","й","к","л","м","н","о","п","р","с","т","у","ф","х","ц","ч","ш","щ","ъ","ю","я",
+      // Комбинирани/акцентирани (старата серия)
+      "а̀","ъ̀","о̀","у̀","ѐ","ѝ",
+      // Гръцки/латински
+      "η","γ","χ","φ","v","h","l","j","w","џ","ѕ",
+      // НОВИ от „част 2“
+      "ā","ạ","ъ̂","ô","о̇","у̭","ў","ề","ê","ẹ","ė","е̥","ē","ӥ","ū","ŭ","р̥","л̥"
+    ];
+
+    // Кратки имена/описания за търсене
+    const names = {
+      "ʌ":"turned v; wedge; U+028C",
+      "ə":"schwa; U+0259",
+      "ọ":"o with dot below; U+1ECC",
+      "o̤":"o + combining diaeresis below; U+006F U+0324",
+      "’":"right apostrophe; U+2019",
+      "–":"en dash; U+2013",
+      "а̀":"cyrillic a + combining grave",
+      "ъ̀":"cyrillic yer + combining grave",
+      "о̀":"cyrillic o + combining grave",
+      "у̀":"cyrillic u + combining grave",
+      "ѐ":"cyrillic ie with grave; U+0450",
+      "ѝ":"cyrillic i with grave; U+045D",
+      "η":"eta; U+03B7", "γ":"gamma; U+03B3", "χ":"chi; U+03C7", "φ":"phi; U+03C6",
+      "џ":"cyrillic dzhe; U+045F","ѕ":"cyrillic dze; U+0455",
+      "ā":"a macron; U+0101","ạ":"a with dot below; U+1EA1",
+      "ъ̂":"cyrillic yer + combining circumflex",
+      "ô":"o circumflex; U+00F4",
+      "о̇":"cyrillic o + combining dot above",
+      "у̭":"cyrillic u + combining inverted breve below",
+      "ў":"cyrillic short u; U+045E",
+      "ề":"e circumflex + grave; U+1EC1","ê":"e circumflex; U+00EA",
+      "ẹ":"e with dot below; U+1EB9","ė":"e with dot above; U+0117",
+      "е̥":"cyrillic e + combining ring below",
+      "ē":"e macron; U+0113",
+      "ӥ":"cyrillic i with diaeresis; U+04E5",
+      "ū":"u macron; U+016B","ŭ":"u breve; U+016D",
+      "р̥":"cyrillic r + combining ring below (voiceless)",
+      "л̥":"cyrillic l + combining ring below (voiceless)",
+      "⏝":"arc; U+23DD","⋕":"viewdata square; U+22D5"
+    };
+
+    const keysEl = document.getElementById('keys');
+    const out = document.getElementById('out');
+    const search = document.getElementById('search');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    function activeEditable() {
+      const el = document.activeElement;
+      if (!el) return null;
+      const tag = el.tagName?.toLowerCase();
+      if (tag === 'textarea' || (tag === 'input' && /^(text|search|email|url|tel)$/i.test(el.type))) return el;
+      if (el.isContentEditable) return el;
+      return null;
+    }
+
+    function insertAtCursor(el, text) {
+      if (!el) return;
+      if (el.isContentEditable) { document.execCommand('insertText', false, text); return; }
+      const start = el.selectionStart ?? el.value.length;
+      const end   = el.selectionEnd   ?? el.value.length;
+      const val = el.value;
+      el.value = val.slice(0, start) + text + val.slice(end);
+      const pos = start + text.length;
+      el.focus();
+      el.setSelectionRange(pos, pos);
+      el.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+
+    function render(filter="") {
+      keysEl.innerHTML = "";
+      const f = filter.trim().toLowerCase();
+      for (const s of symbols) {
+        const nm = (names[s] || s).toLowerCase();
+        if (f && !(s.toLowerCase().includes(f) || nm.includes(f))) continue;
+        const b = document.createElement('button');
+        b.className = 'key';
+        b.type = 'button';
+        b.title = names[s] || s;
+        b.textContent = s;
+        b.addEventListener('click', () => {
+          const target = activeEditable() || out;
+          insertAtCursor(target, s);
+          target.focus();
+        });
+        keysEl.appendChild(b);
+      }
+    }
+
+    search.addEventListener('input', () => render(search.value));
+    copyBtn.addEventListener('click', async () => {
+      const target = activeEditable() || out;
+      if (target.isContentEditable) {
+        const sel = window.getSelection(); const range = document.createRange();
+        range.selectNodeContents(target); sel.removeAllRanges(); sel.addRange(range);
+        try { await navigator.clipboard.writeText(sel.toString()); } catch { document.execCommand('copy'); }
+        sel.removeAllRanges();
+      } else {
+        target.select();
+        try { await navigator.clipboard.writeText(target.value); } catch { document.execCommand('copy'); }
+      }
+      copyBtn.textContent = "Копирано!";
+      setTimeout(() => copyBtn.textContent = "Копирай", 1200);
+    });
+    clearBtn.addEventListener('click', () => {
+      const t = activeEditable() || out;
+      if (t.isContentEditable) t.innerHTML = "";
+      else t.value = "";
+      t.focus();
+    });
+
+    render();
+  </script>
+</body>
+</html>
